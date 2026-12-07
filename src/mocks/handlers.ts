@@ -2,18 +2,38 @@ import { delay, http, HttpResponse } from "msw";
 import { API_URL } from "@/api/config";
 import type { Organization } from "@/api/organization";
 import type { Batch, CreateBatchInput, TrailEntry } from "@/types/batch";
+import type { TransferItem, TransferStatus } from "@/types/transfer";
+
+/* ------------------------------------------------------------------ */
+/* Organizations                                                       */
+/* ------------------------------------------------------------------ */
 
 const ABC_PHARMA = "0a000000-0000-4000-8000-000000000001";
 const ZENITH_LABS = "0a000000-0000-4000-8000-000000000002";
+const MEDIDIST = "0b000000-0000-4000-8000-000000000001";
+const QUICKMEDS = "0b000000-0000-4000-8000-000000000002";
+const CITYCARE = "0c000000-0000-4000-8000-000000000001";
+const HEALTHPLUS = "0c000000-0000-4000-8000-000000000002";
 
 const ORGANIZATIONS: Organization[] = [
     { id: ABC_PHARMA, name: "ABC Pharma", type: "MANUFACTURER" },
     { id: ZENITH_LABS, name: "Zenith Labs", type: "MANUFACTURER" },
-    { id: "0b000000-0000-4000-8000-000000000001", name: "MediDist", type: "DISTRIBUTOR" },
-    { id: "0b000000-0000-4000-8000-000000000002", name: "QuickMeds Distribution", type: "DISTRIBUTOR" },
-    { id: "0c000000-0000-4000-8000-000000000001", name: "CityCare Pharmacy", type: "PHARMACY" },
-    { id: "0c000000-0000-4000-8000-000000000002", name: "HealthPlus Pharmacy", type: "PHARMACY" },
+    { id: MEDIDIST, name: "MediDist", type: "DISTRIBUTOR" },
+    { id: QUICKMEDS, name: "QuickMeds Distribution", type: "DISTRIBUTOR" },
+    { id: CITYCARE, name: "CityCare Pharmacy", type: "PHARMACY" },
+    { id: HEALTHPLUS, name: "HealthPlus Pharmacy", type: "PHARMACY" },
 ];
+
+const orgName = (id: string) => ORGANIZATIONS.find((org) => org.id === id)?.name ?? "Unknown";
+const orgIdOf = (request: Request) => request.headers.get("X-Org-Id") ?? ABC_PHARMA;
+
+const apiError = (status: number, title: string, detail: string) =>
+    HttpResponse.json({ status, title, detail }, { status });
+const notFound = (what = "Batch") => apiError(404, "Not Found", `${what} not found`);
+
+/* ------------------------------------------------------------------ */
+/* Seed batches                                                        */
+/* ------------------------------------------------------------------ */
 
 const startedAt = Date.now();
 
@@ -21,6 +41,7 @@ const startedAt = Date.now();
 function daysFromNow(days: number): string {
     return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 }
+const daysAgoIso = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 
 function seedBatches(orgId: string): Batch[] {
     // One batch stays "confirming" for ~8s, then flips, to demo the live refresh
@@ -40,7 +61,7 @@ function seedBatches(orgId: string): Batch[] {
                 status: "RECEIVED",
                 chainStatus: "CONFIRMED",
                 manufacturerName: "Zenith Labs",
-                currentOwnerName: "CityCare Pharmacy",
+                currentOwnerName: "MediDist",
             },
             {
                 id: "b1f1c0de-0000-4000-8000-000000000102",
@@ -54,7 +75,21 @@ function seedBatches(orgId: string): Batch[] {
                 status: "IN_TRANSIT",
                 chainStatus: "CONFIRMED",
                 manufacturerName: "Zenith Labs",
-                currentOwnerName: "Zenith Labs",
+                currentOwnerName: "MediDist",
+            },
+            {
+                id: "b1f1c0de-0000-4000-8000-000000000103",
+                medicineName: "Pantoprazole",
+                strength: "40 mg",
+                batchNumber: "PAN-2026-012",
+                manufactureDate: daysFromNow(-150),
+                expiryDate: daysFromNow(560),
+                quantity: 6000,
+                mrp: 95,
+                status: "RECALLED",
+                chainStatus: "CONFIRMED",
+                manufacturerName: "Zenith Labs",
+                currentOwnerName: "CityCare Pharmacy",
             },
         ];
     }
@@ -147,28 +182,66 @@ function seedBatches(orgId: string): Batch[] {
     ];
 }
 
-/** Changes made by transfers during this session */
+/* ------------------------------------------------------------------ */
+/* In-memory state (resets on page reload)                             */
+/* ------------------------------------------------------------------ */
+
+/** Changes made during this session: status and owner */
 interface Override {
-    status: Batch["status"];
-    sentTo?: string;
-    sentAt?: string;
-    shipped?: boolean;
-    recalledAt?: string;
+    status?: Batch["status"];
+    ownerName?: string;
 }
 const overrides = new Map<string, Override>();
 const createdAtById = new Map<string, string>();
-
-function applyOverride(batch: Batch): Batch {
-    const override = overrides.get(batch.id);
-    return override ? { ...batch, status: override.status } : batch;
-}
+const events = new Map<string, TrailEntry[]>();
+/** Serials generated this session (the mock caps each batch at 60 serials) */
+const generated = new Map<string, string[]>();
 
 interface CreatedBatch {
-    orgId: string;
     at: number;
     batch: Batch;
 }
 const created: CreatedBatch[] = [];
+
+interface TransferRecord {
+    id: string;
+    batchId: string;
+    fromOrgId: string;
+    toOrgId: string;
+    status: TransferStatus;
+    createdAt: string;
+}
+
+const transfers: TransferRecord[] = [
+    {
+        id: "7a000000-0000-4000-8000-000000000001",
+        batchId: "b1f1c0de-0000-4000-8000-000000000001",
+        fromOrgId: ABC_PHARMA,
+        toOrgId: MEDIDIST,
+        status: "PENDING",
+        createdAt: daysAgoIso(1),
+    },
+    {
+        id: "7a000000-0000-4000-8000-000000000002",
+        batchId: "b1f1c0de-0000-4000-8000-000000000005",
+        fromOrgId: ABC_PHARMA,
+        toOrgId: MEDIDIST,
+        status: "PENDING",
+        createdAt: daysAgoIso(2),
+    },
+    {
+        id: "7a000000-0000-4000-8000-000000000003",
+        batchId: "b1f1c0de-0000-4000-8000-000000000102",
+        fromOrgId: MEDIDIST,
+        toOrgId: CITYCARE,
+        status: "PENDING",
+        createdAt: daysAgoIso(1),
+    },
+];
+
+/* ------------------------------------------------------------------ */
+/* Helpers                                                             */
+/* ------------------------------------------------------------------ */
 
 /** New batches walk PENDING -> SUBMITTED -> CONFIRMED over ~8s to demo live refresh */
 function chainStatusFor(at: number): Batch["chainStatus"] {
@@ -178,37 +251,48 @@ function chainStatusFor(at: number): Batch["chainStatus"] {
     return "CONFIRMED";
 }
 
-function batchesFor(orgId: string): Batch[] {
+function applyOverride(batch: Batch): Batch {
+    const override = overrides.get(batch.id);
+    if (!override) return batch;
+    return {
+        ...batch,
+        status: override.status ?? batch.status,
+        currentOwnerName: override.ownerName ?? batch.currentOwnerName,
+    };
+}
+
+/** Every batch in the system, newest created first */
+function allBatches(): Batch[] {
     const mine = created
-        .filter((entry) => entry.orgId === orgId)
         .map((entry) => ({ ...entry.batch, chainStatus: chainStatusFor(entry.at) }))
         .reverse();
-    return [...mine, ...seedBatches(orgId)].map(applyOverride);
+    return [...mine, ...seedBatches(ABC_PHARMA), ...seedBatches(ZENITH_LABS)].map(applyOverride);
+}
+
+/** A manufacturer's own batches, wherever they currently are */
+function batchesFor(orgId: string): Batch[] {
+    const name = orgName(orgId);
+    return allBatches().filter((batch) => batch.manufacturerName === name);
 }
 
 function addDays(iso: string, days: number): string {
     return new Date(new Date(iso).getTime() + days * 86_400_000).toISOString();
 }
 
-function trailFor(batch: Batch): TrailEntry[] {
+/** Journey for batches nobody has touched this session */
+function baseTrail(batch: Batch): TrailEntry[] {
     const createdAt = createdAtById.get(batch.id) ?? `${batch.manufactureDate}T09:00:00.000Z`;
     const trail: TrailEntry[] = [
         { organization: batch.manufacturerName, action: "Created batch", at: createdAt },
     ];
     if (batch.status === "CREATED") return trail;
 
-    const override = overrides.get(batch.id);
     const held = batch.currentOwnerName !== batch.manufacturerName;
-    const shipped =
-        held ||
-        batch.status === "IN_TRANSIT" ||
-        batch.status === "RECEIVED" ||
-        Boolean(override?.shipped) ||
-        Boolean(override?.sentTo);
-    const sentAt = override?.sentAt ?? addDays(createdAt, 2);
+    const shipped = held || batch.status === "IN_TRANSIT" || batch.status === "RECEIVED";
+    const sentAt = addDays(createdAt, 2);
 
     if (shipped) {
-        const receiver = held ? batch.currentOwnerName : (override?.sentTo ?? "MediDist");
+        const receiver = held ? batch.currentOwnerName : "MediDist";
         trail.push({ organization: batch.manufacturerName, action: `Sent to ${receiver}`, at: sentAt });
         if (held) {
             trail.push({
@@ -222,23 +306,50 @@ function trailFor(batch: Batch): TrailEntry[] {
         trail.push({
             organization: batch.manufacturerName,
             action: "Batch recalled",
-            at: override?.recalledAt ?? addDays(sentAt, 6),
+            at: addDays(sentAt, 6),
         });
     }
     return trail;
 }
 
-/** Serials generated this session (the mock caps each batch at 60 serials) */
-const generated = new Map<string, string[]>();
+const trailFor = (batch: Batch): TrailEntry[] => events.get(batch.id) ?? baseTrail(batch);
 
-const apiError = (status: number, title: string, detail: string) =>
-    HttpResponse.json({ status, title, detail }, { status });
+/** Call BEFORE changing the batch, so the starting journey is captured first */
+function recordEvent(batch: Batch, organization: string, action: string): void {
+    const list = events.get(batch.id) ?? baseTrail(batch);
+    events.set(batch.id, [...list, { organization, action, at: new Date().toISOString() }]);
+}
 
-const notFound = () =>
-    HttpResponse.json(
-        { status: 404, title: "Not Found", detail: "Batch not found" },
-        { status: 404 },
-    );
+function transferItems(records: TransferRecord[]): TransferItem[] {
+    const all = allBatches();
+    return records
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .flatMap((record) => {
+            const batch = all.find((b) => b.id === record.batchId);
+            if (!batch) return [];
+            return [
+                {
+                    id: record.id,
+                    status: record.status,
+                    createdAt: record.createdAt,
+                    fromOrgName: orgName(record.fromOrgId),
+                    toOrgName: orgName(record.toOrgId),
+                    batch: {
+                        id: batch.id,
+                        medicineName: batch.medicineName,
+                        strength: batch.strength,
+                        batchNumber: batch.batchNumber,
+                        quantity: batch.quantity,
+                        expiryDate: batch.expiryDate,
+                    },
+                },
+            ];
+        });
+}
+
+/* ------------------------------------------------------------------ */
+/* Handlers                                                            */
+/* ------------------------------------------------------------------ */
 
 export const handlers = [
     http.get(`${API_URL}/organizations`, async ({ request }) => {
@@ -249,121 +360,71 @@ export const handlers = [
         );
     }),
 
+    /* ---- batches (manufacturer) ---- */
+
     http.get(`${API_URL}/batches`, async ({ request }) => {
         await delay(500);
-        const orgId = request.headers.get("X-Org-Id") ?? ABC_PHARMA;
-        return HttpResponse.json(batchesFor(orgId));
+        return HttpResponse.json(batchesFor(orgIdOf(request)));
     }),
 
     http.post(`${API_URL}/batches`, async ({ request }) => {
         await delay(600);
-        const orgId = request.headers.get("X-Org-Id") ?? ABC_PHARMA;
+        const orgId = orgIdOf(request);
         const body = (await request.json()) as CreateBatchInput;
 
         const duplicate = batchesFor(orgId).some(
             (b) => b.batchNumber.toLowerCase() === body.batchNumber.toLowerCase(),
         );
         if (duplicate) {
-            return HttpResponse.json(
-                {
-                    status: 409,
-                    title: "Conflict",
-                    detail: `Batch number ${body.batchNumber} already exists`,
-                },
-                { status: 409 },
-            );
+            return apiError(409, "Conflict", `Batch number ${body.batchNumber} already exists`);
         }
 
-        const orgName = ORGANIZATIONS.find((org) => org.id === orgId)?.name ?? "ABC Pharma";
+        const name = orgName(orgId);
         const batch: Batch = {
             ...body,
             id: crypto.randomUUID(),
             status: "CREATED",
             chainStatus: "PENDING",
-            manufacturerName: orgName,
-            currentOwnerName: orgName,
+            manufacturerName: name,
+            currentOwnerName: name,
         };
-        created.push({ orgId, at: Date.now(), batch });
+        created.push({ at: Date.now(), batch });
         createdAtById.set(batch.id, new Date().toISOString());
         return HttpResponse.json(batch, { status: 201 });
     }),
 
     http.get(`${API_URL}/batches/:id`, async ({ request, params }) => {
         await delay(400);
-        const orgId = request.headers.get("X-Org-Id") ?? ABC_PHARMA;
-        const batch = batchesFor(orgId).find((b) => b.id === params.id);
+        const batch = batchesFor(orgIdOf(request)).find((b) => b.id === params.id);
         return batch ? HttpResponse.json(batch) : notFound();
     }),
 
     http.get(`${API_URL}/batches/:id/trail`, async ({ request, params }) => {
         await delay(600);
-        const orgId = request.headers.get("X-Org-Id") ?? ABC_PHARMA;
-        const batch = batchesFor(orgId).find((b) => b.id === params.id);
+        const batch = batchesFor(orgIdOf(request)).find((b) => b.id === params.id);
         return batch ? HttpResponse.json(trailFor(batch)) : notFound();
-    }),
-
-    http.post(`${API_URL}/transfers`, async ({ request }) => {
-        await delay(600);
-        const orgId = request.headers.get("X-Org-Id") ?? ABC_PHARMA;
-        const body = (await request.json()) as { batchId: string; toOrgId: string };
-        const orgName = ORGANIZATIONS.find((org) => org.id === orgId)?.name;
-        const batch = batchesFor(orgId).find((b) => b.id === body.batchId);
-
-        const conflict = (detail: string) =>
-            HttpResponse.json({ status: 409, title: "Conflict", detail }, { status: 409 });
-
-        if (!batch || batch.currentOwnerName !== orgName) {
-            return conflict("Batch is not owned by your company");
-        }
-        if (batch.status === "RECALLED") return conflict("Batch has been recalled");
-        if (batch.status !== "CREATED") return conflict("Batch is already in transit");
-
-        const target = ORGANIZATIONS.find((org) => org.id === body.toOrgId);
-        overrides.set(batch.id, {
-            status: "IN_TRANSIT",
-            sentTo: target?.name,
-            sentAt: new Date().toISOString(),
-        });
-        return HttpResponse.json(
-            { id: crypto.randomUUID(), batchId: batch.id, toOrgId: body.toOrgId, status: "PENDING" },
-            { status: 201 },
-        );
     }),
 
     http.post(`${API_URL}/batches/:id/recall`, async ({ request, params }) => {
         await delay(600);
-        const orgId = request.headers.get("X-Org-Id") ?? ABC_PHARMA;
-        const orgName = ORGANIZATIONS.find((org) => org.id === orgId)?.name;
+        const orgId = orgIdOf(request);
         const body = (await request.json()) as { reason?: string };
         const batch = batchesFor(orgId).find((b) => b.id === params.id);
 
         if (!batch) return notFound();
-        if (batch.manufacturerName !== orgName) {
-            return apiError(409, "Conflict", "Batch is not owned by your company");
-        }
-        if (batch.status === "RECALLED") {
-            return apiError(409, "Conflict", "Batch is already recalled");
-        }
+        if (batch.status === "RECALLED") return apiError(409, "Conflict", "Batch is already recalled");
         if (!body.reason?.trim()) {
             return apiError(400, "Bad Request", "A reason is required to recall a batch");
         }
 
-        overrides.set(batch.id, {
-            ...overrides.get(batch.id),
-            status: "RECALLED",
-            recalledAt: new Date().toISOString(),
-            shipped:
-                batch.status === "IN_TRANSIT" ||
-                batch.status === "RECEIVED" ||
-                batch.currentOwnerName !== batch.manufacturerName,
-        });
+        recordEvent(batch, orgName(orgId), "Batch recalled");
+        overrides.set(batch.id, { ...overrides.get(batch.id), status: "RECALLED" });
         return HttpResponse.json({ ...batch, status: "RECALLED" });
     }),
 
     http.get(`${API_URL}/batches/:id/units`, async ({ request, params }) => {
         await delay(400);
-        const orgId = request.headers.get("X-Org-Id") ?? ABC_PHARMA;
-        const batch = batchesFor(orgId).find((b) => b.id === params.id);
+        const batch = batchesFor(orgIdOf(request)).find((b) => b.id === params.id);
         if (!batch) return notFound();
         const serials = generated.get(batch.id) ?? [];
         return HttpResponse.json(serials.map((serial) => ({ serial, status: "AVAILABLE" })));
@@ -371,20 +432,120 @@ export const handlers = [
 
     http.post(`${API_URL}/batches/:id/units/generate`, async ({ request, params }) => {
         await delay(900);
-        const orgId = request.headers.get("X-Org-Id") ?? ABC_PHARMA;
-        const batch = batchesFor(orgId).find((b) => b.id === params.id);
+        const batch = batchesFor(orgIdOf(request)).find((b) => b.id === params.id);
         if (!batch) return notFound();
-        if (batch.status === "RECALLED") {
-            return apiError(409, "Conflict", "Batch has been recalled");
-        }
+        if (batch.status === "RECALLED") return apiError(409, "Conflict", "Batch has been recalled");
         if (generated.has(batch.id)) {
             return apiError(409, "Conflict", "Serials have already been generated for this batch");
         }
         const count = Math.min(batch.quantity, 60);
         generated.set(
             batch.id,
-            Array.from({ length: count }, (_, i) => `${batch.batchNumber}-${String(i + 1).padStart(5, "0")}`),
+            Array.from(
+                { length: count },
+                (_, i) => `${batch.batchNumber}-${String(i + 1).padStart(5, "0")}`,
+            ),
         );
         return HttpResponse.json({ count }, { status: 201 });
+    }),
+
+    /* ---- transfers ---- */
+
+    http.post(`${API_URL}/transfers`, async ({ request }) => {
+        await delay(600);
+        const orgId = orgIdOf(request);
+        const me = orgName(orgId);
+        const body = (await request.json()) as { batchId: string; toOrgId: string };
+        const batch = allBatches().find((b) => b.id === body.batchId);
+
+        if (!batch || batch.currentOwnerName !== me) {
+            return apiError(409, "Conflict", "Batch is not owned by your company");
+        }
+        if (batch.status === "RECALLED") return apiError(409, "Conflict", "Batch has been recalled");
+        if (batch.status === "IN_TRANSIT") {
+            return apiError(409, "Conflict", "Batch is already in transit");
+        }
+
+        const target = ORGANIZATIONS.find((org) => org.id === body.toOrgId);
+        if (!target) return apiError(400, "Bad Request", "Receiving company not found");
+
+        recordEvent(batch, me, `Sent to ${target.name}`);
+        overrides.set(batch.id, { ...overrides.get(batch.id), status: "IN_TRANSIT" });
+        const record: TransferRecord = {
+            id: crypto.randomUUID(),
+            batchId: batch.id,
+            fromOrgId: orgId,
+            toOrgId: target.id,
+            status: "PENDING",
+            createdAt: new Date().toISOString(),
+        };
+        transfers.push(record);
+        return HttpResponse.json(
+            { id: record.id, batchId: batch.id, toOrgId: target.id, status: record.status },
+            { status: 201 },
+        );
+    }),
+
+    http.get(`${API_URL}/transfers`, async ({ request }) => {
+        await delay(500);
+        const orgId = orgIdOf(request);
+        const direction = new URL(request.url).searchParams.get("direction") ?? "incoming";
+        const mine = transfers.filter((t) =>
+            direction === "outgoing" ? t.fromOrgId === orgId : t.toOrgId === orgId,
+        );
+        return HttpResponse.json(transferItems(mine));
+    }),
+
+    http.post(`${API_URL}/transfers/:id/confirm`, async ({ request, params }) => {
+        await delay(600);
+        const orgId = orgIdOf(request);
+        const transfer = transfers.find((t) => t.id === params.id && t.toOrgId === orgId);
+        if (!transfer) return notFound("Transfer");
+        if (transfer.status !== "PENDING") {
+            return apiError(409, "Conflict", `Transfer has already been ${transfer.status.toLowerCase()}`);
+        }
+        const batch = allBatches().find((b) => b.id === transfer.batchId);
+        if (!batch) return notFound();
+        if (batch.status === "RECALLED") {
+            return apiError(409, "Conflict", "Batch has been recalled and cannot be received");
+        }
+
+        recordEvent(batch, orgName(orgId), "Received");
+        overrides.set(batch.id, { status: "RECEIVED", ownerName: orgName(orgId) });
+        transfer.status = "CONFIRMED";
+        return HttpResponse.json({ ...transfer });
+    }),
+
+    http.post(`${API_URL}/transfers/:id/reject`, async ({ request, params }) => {
+        await delay(600);
+        const orgId = orgIdOf(request);
+        const transfer = transfers.find((t) => t.id === params.id && t.toOrgId === orgId);
+        if (!transfer) return notFound("Transfer");
+        if (transfer.status !== "PENDING") {
+            return apiError(409, "Conflict", `Transfer has already been ${transfer.status.toLowerCase()}`);
+        }
+        const batch = allBatches().find((b) => b.id === transfer.batchId);
+        if (!batch) return notFound();
+
+        recordEvent(batch, orgName(orgId), `Rejected shipment from ${orgName(transfer.fromOrgId)}`);
+        if (batch.status !== "RECALLED") {
+            // The batch goes back to the sender
+            const fromManufacturer =
+                ORGANIZATIONS.find((org) => org.id === transfer.fromOrgId)?.type === "MANUFACTURER";
+            overrides.set(batch.id, {
+                ...overrides.get(batch.id),
+                status: fromManufacturer ? "CREATED" : "RECEIVED",
+            });
+        }
+        transfer.status = "REJECTED";
+        return HttpResponse.json({ ...transfer });
+    }),
+
+    /* ---- inventory (distributor / pharmacy) ---- */
+
+    http.get(`${API_URL}/inventory`, async ({ request }) => {
+        await delay(500);
+        const me = orgName(orgIdOf(request));
+        return HttpResponse.json(allBatches().filter((batch) => batch.currentOwnerName === me));
     }),
 ];

@@ -1,5 +1,8 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { TransferItem } from "@/types/transfer";
 import { http } from "./http";
+
+export type TransferDirection = "incoming" | "outgoing";
 
 export interface CreateTransferInput {
     batchId: string;
@@ -18,11 +21,52 @@ export async function createTransfer(input: CreateTransferInput): Promise<Transf
     return data;
 }
 
-export function useCreateTransfer() {
+export async function fetchTransfers(direction: TransferDirection): Promise<TransferItem[]> {
+    const { data } = await http.get<TransferItem[]>("/transfers", { params: { direction } });
+    return data;
+}
+
+export function useTransfers(direction: TransferDirection) {
+    return useQuery({
+        queryKey: ["transfers", direction],
+        queryFn: () => fetchTransfers(direction),
+    });
+}
+
+/** A transfer changes batches, inventories and transfer lists, so refresh them all. */
+function useRefreshAfterTransfer() {
     const queryClient = useQueryClient();
+    return () =>
+        Promise.all([
+            queryClient.invalidateQueries({ queryKey: ["batches"] }),
+            queryClient.invalidateQueries({ queryKey: ["transfers"] }),
+            queryClient.invalidateQueries({ queryKey: ["inventory"] }),
+        ]);
+}
+
+export function useCreateTransfer() {
+    const refresh = useRefreshAfterTransfer();
+    return useMutation({ mutationFn: createTransfer, onSuccess: refresh });
+}
+
+export function useConfirmTransfer() {
+    const refresh = useRefreshAfterTransfer();
     return useMutation({
-        mutationFn: createTransfer,
-        // Refreshes the batch list, the batch itself and its trail
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: ["batches"] }),
+        mutationFn: async (transferId: string) => {
+            const { data } = await http.post<Transfer>(`/transfers/${transferId}/confirm`);
+            return data;
+        },
+        onSuccess: refresh,
+    });
+}
+
+export function useRejectTransfer() {
+    const refresh = useRefreshAfterTransfer();
+    return useMutation({
+        mutationFn: async (transferId: string) => {
+            const { data } = await http.post<Transfer>(`/transfers/${transferId}/reject`);
+            return data;
+        },
+        onSuccess: refresh,
     });
 }
