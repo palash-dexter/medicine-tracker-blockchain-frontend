@@ -28,3 +28,22 @@ export function useGenerateUnits(batchId: string) {
             queryClient.invalidateQueries({ queryKey: ["batches", batchId, "units"] }),
     });
 }
+
+export interface DispenseResult {
+    serial: string;
+    medicineName: string;
+    batchNumber: string;
+}
+
+export function useDispenseUnit() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (serial: string) => {
+            const { data } = await http.post<DispenseResult>(
+                `/units/${encodeURIComponent(serial)}/dispense`,
+            );
+            return data;
+        },
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: ["inventory"] }),
+    });
+}

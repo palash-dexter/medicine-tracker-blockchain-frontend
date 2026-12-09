@@ -195,7 +195,15 @@ const overrides = new Map<string, Override>();
 const createdAtById = new Map<string, string>();
 const events = new Map<string, TrailEntry[]>();
 /** Serials generated this session (the mock caps each batch at 60 serials) */
-const generated = new Map<string, string[]>();
+const makeSerials = (batchNumber: string, count: number) =>
+    Array.from({ length: count }, (_, i) => `${batchNumber}-${String(i + 1).padStart(5, "0")}`);
+// Two pharmacy batches come with serials so Mark as sold can be tried straight away
+const generated = new Map<string, string[]>([
+    ["b1f1c0de-0000-4000-8000-000000000003", makeSerials("CTZ-2026-031", 60)], // Cetirizine, in stock
+    ["b1f1c0de-0000-4000-8000-000000000103", makeSerials("PAN-2026-012", 60)], // Pantoprazole, recalled
+]);
+/** Serials already sold to a customer */
+const sold = new Set<string>();
 
 interface CreatedBatch {
     at: number;
@@ -547,5 +555,42 @@ export const handlers = [
         await delay(500);
         const me = orgName(orgIdOf(request));
         return HttpResponse.json(allBatches().filter((batch) => batch.currentOwnerName === me));
+    }),
+
+    /* ---- pharmacy: mark a pack as sold ---- */
+
+    http.post(`${API_URL}/units/:serial/dispense`, async ({ request, params }) => {
+        await delay(600);
+        const me = orgName(orgIdOf(request));
+        const typed = decodeURIComponent(String(params.serial)).trim().toLowerCase();
+
+        let batchId: string | undefined;
+        let serial: string | undefined;
+        for (const [id, list] of generated) {
+            const match = list.find((s) => s.toLowerCase() === typed);
+            if (match) {
+                batchId = id;
+                serial = match;
+                break;
+            }
+        }
+        if (!batchId || !serial) return notFound("Serial number");
+
+        const batch = allBatches().find((b) => b.id === batchId);
+        if (!batch || batch.currentOwnerName !== me) {
+            return apiError(409, "Conflict", "This pack is not in your stock");
+        }
+        if (batch.status === "RECALLED") return apiError(409, "Conflict", "Batch recalled");
+        if (batch.status === "IN_TRANSIT") {
+            return apiError(409, "Conflict", "This batch has not been received yet");
+        }
+        if (sold.has(serial)) return apiError(409, "Conflict", "Already sold");
+
+        sold.add(serial);
+        return HttpResponse.json({
+            serial,
+            medicineName: batch.medicineName,
+            batchNumber: batch.batchNumber,
+        });
     }),
 ];

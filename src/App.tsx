@@ -1,12 +1,13 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import CompanyLayout from "@/layouts/CompanyLayout";
 import Landing from "@/pages/Landing";
-import ManufacturerDashboard from "./pages/manufacturer/DashBoard";
-import CreateBatch from "./pages/manufacturer/createBatch";
-import BatchDetails from "./pages/manufacturer/batchDetails";
-import DistributorDashboard from "./pages/distributor/DashBoard";
-import PharmacyDashboard from "./pages/pharmacy/DashBoard";
-import RegulatorDashboard from "./pages/regulator/Dashboard";
+import ManufacturerDashboard from "@/pages/manufacturer/DashBoard";
+import CreateBatch from "@/pages/manufacturer/createBatch";
+import BatchDetails from "@/pages/manufacturer/batchDetails";
+import DistributorDashboard from "@/pages/distributor/DashBoard";
+import PharmacyDashboard from "@/pages/pharmacy/DashBoard";
+import Sell from "@/pages/pharmacy/sell";
+import RegulatorDashboard from "@/pages/regulator/Dashboard";
 import Verify from "@/pages/consumer/Verify";
 
 export default function App() {
@@ -27,6 +28,7 @@ export default function App() {
 
         <Route element={<CompanyLayout key="pharmacy" role="pharmacy" />}>
           <Route path="/pharmacy" element={<PharmacyDashboard />} />
+          <Route path="/pharmacy/sell" element={<Sell />} />
         </Route>
 
         <Route element={<CompanyLayout key="regulator" role="regulator" />}>
