@@ -13,34 +13,34 @@ let currentId: string | null = null;
 const storageKey = (type: OrgType) => `acting-org:${type}`;
 
 export function getActingOrgId(): string | null {
-    return currentId;
+  return currentId;
 }
 
 export function subscribeActingOrg(listener: Listener): () => void {
-    listeners.add(listener);
-    return () => {
-        listeners.delete(listener);
-    };
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 export function setActingOrgId(id: string | null): void {
-    if (id === currentId) return;
-    currentId = id;
-    listeners.forEach((listener) => listener());
+  if (id === currentId) return;
+  currentId = id;
+  listeners.forEach((listener) => listener());
 }
 
 export function readSavedOrgId(type: OrgType): string | null {
-    try {
-        return localStorage.getItem(storageKey(type));
-    } catch {
-        return null;
-    }
+  try {
+    return localStorage.getItem(storageKey(type));
+  } catch {
+    return null;
+  }
 }
 
 export function saveOrgId(type: OrgType, id: string): void {
-    try {
-        localStorage.setItem(storageKey(type), id);
-    } catch {
-        /* storage unavailable: the choice just won't survive a refresh */
-    }
+  try {
+    localStorage.setItem(storageKey(type), id);
+  } catch {
+    /* storage unavailable: the choice just won't survive a refresh */
+  }
 }

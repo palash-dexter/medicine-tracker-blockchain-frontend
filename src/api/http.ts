@@ -7,37 +7,39 @@ import { API_URL } from "./config";
  * When login arrives, swap the header below for `Authorization: Bearer <token>`.
  */
 export const http = axios.create({
-    baseURL: API_URL,
-    headers: { "Content-Type": "application/json" },
+  baseURL: API_URL,
+  headers: { "Content-Type": "application/json" },
 });
 
 http.interceptors.request.use((config) => {
-    const orgId = getActingOrgId();
-    if (orgId) config.headers.set("X-Org-Id", orgId);
-    return config;
+  const orgId = getActingOrgId();
+  if (orgId && !config.url?.startsWith("/public")) {
+    config.headers.set("X-Org-Id", orgId);
+  }
+  return config;
 });
 
 export class ApiError extends Error {
-    status?: number;
+  status?: number;
 
-    constructor(message: string, status?: number) {
-        super(message);
-        this.name = "ApiError";
-        this.status = status;
-    }
+  constructor(message: string, status?: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
 }
 
 type BackendError = { status?: number; title?: string; detail?: string };
 
 http.interceptors.response.use(
-    (response) => response,
-    (error: AxiosError<BackendError>) => {
-        const message =
-            error.response?.data?.detail ??
-            error.response?.data?.title ??
-            (error.response
-                ? "Something went wrong. Please try again."
-                : "Cannot reach the server.");
-        return Promise.reject(new ApiError(message, error.response?.status));
-    },
+  (response) => response,
+  (error: AxiosError<BackendError>) => {
+    const message =
+      error.response?.data?.detail ??
+      error.response?.data?.title ??
+      (error.response
+        ? "Something went wrong. Please try again."
+        : "Cannot reach the server.");
+    return Promise.reject(new ApiError(message, error.response?.status));
+  },
 );

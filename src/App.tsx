@@ -9,6 +9,9 @@ import PharmacyDashboard from "@/pages/pharmacy/DashBoard";
 import Sell from "@/pages/pharmacy/sell";
 import RegulatorDashboard from "@/pages/regulator/Dashboard";
 import Verify from "@/pages/consumer/Verify";
+import RegulatorBatchTrail from "@/pages/regulator/BatchTrail";
+import RegulatorReports from "@/pages/regulator/Reports";
+import NotFound from "@/pages/NotFound";
 
 export default function App() {
   return (
@@ -16,7 +19,9 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Landing />} />
 
-        <Route element={<CompanyLayout key="manufacturer" role="manufacturer" />}>
+        <Route
+          element={<CompanyLayout key="manufacturer" role="manufacturer" />}
+        >
           <Route path="/manufacturer" element={<ManufacturerDashboard />} />
           <Route path="/manufacturer/batches/new" element={<CreateBatch />} />
           <Route path="/manufacturer/batches/:id" element={<BatchDetails />} />
@@ -33,10 +38,19 @@ export default function App() {
 
         <Route element={<CompanyLayout key="regulator" role="regulator" />}>
           <Route path="/regulator" element={<RegulatorDashboard />} />
+          <Route
+            path="/regulator/batches/:id"
+            element={<RegulatorBatchTrail />}
+          />
+          <Route path="/regulator/reports" element={<RegulatorReports />} />
         </Route>
 
         {/* Consumer page: no company layout */}
         <Route path="/verify" element={<Verify />} />
+        <Route path="/verify/:serial" element={<Verify />} />
+
+        {/* Catch all unmatched routes */}
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
   );

@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 
 export interface GradientWavesProps {
   horizonColor?: string;
@@ -24,7 +24,7 @@ export interface GradientWavesProps {
   brightness?: number;
   opacity?: number;
   grain?: number;
-  quality?: 'low' | 'medium' | 'high';
+  quality?: "low" | "medium" | "high";
   intro?: boolean;
   mouseInteraction?: boolean;
   parallaxStrength?: number;
@@ -50,8 +50,8 @@ interface View {
   height: number;
 }
 
-const ROOT = 'relative h-full w-full overflow-hidden';
-const CANVAS = 'absolute inset-0 block h-full w-full';
+const ROOT = "relative h-full w-full overflow-hidden";
+const CANVAS = "absolute inset-0 block h-full w-full";
 
 const MAX_SWELLS = 4;
 const SWELL_SECONDS = 3.2;
@@ -218,28 +218,40 @@ void main() {
   }
 }`;
 
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, value));
 
-const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const easeInOut = (t: number) =>
+  t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 
 let probe: CanvasRenderingContext2D | null = null;
 
 const parseColor = (value: string, fallback: RGB | null): RGB | null => {
-  if (value === 'transparent') return null;
-  if (typeof document === 'undefined') return fallback;
-  if (!probe) probe = document.createElement('canvas').getContext('2d');
+  if (value === "transparent") return null;
+  if (typeof document === "undefined") return fallback;
+  if (!probe) probe = document.createElement("canvas").getContext("2d");
   if (!probe) return fallback;
-  probe.fillStyle = '#000000';
+  probe.fillStyle = "#000000";
   probe.fillStyle = value;
   const text = probe.fillStyle;
-  if (text.startsWith('#')) {
+  if (text.startsWith("#")) {
     const hex = parseInt(text.slice(1), 16);
-    return [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
+    return [
+      ((hex >> 16) & 255) / 255,
+      ((hex >> 8) & 255) / 255,
+      (hex & 255) / 255,
+    ];
   }
-  const match = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/.exec(text);
+  const match = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/.exec(
+    text,
+  );
   if (!match) return fallback;
   if (match[4] !== undefined && Number(match[4]) === 0) return null;
-  return [Number(match[1]) / 255, Number(match[2]) / 255, Number(match[3]) / 255];
+  return [
+    Number(match[1]) / 255,
+    Number(match[2]) / 255,
+    Number(match[3]) / 255,
+  ];
 };
 
 const compile = (gl: WebGL2RenderingContext, type: number, source: string) => {
@@ -283,13 +295,14 @@ const groundAt = (point: number[], aspect: number, s: View, look: number[]) => {
 };
 
 const prefersReduced = () =>
-  typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+  typeof window !== "undefined" &&
+  (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
 
 export default function GradientWaves({
-  horizonColor = '#5227FF',
-  waveColor = '#FF9FFC',
-  crestColor = '#FFFFFF',
-  backgroundColor = 'transparent',
+  horizonColor = "#5227FF",
+  waveColor = "#FF9FFC",
+  crestColor = "#FFFFFF",
+  backgroundColor = "transparent",
   lightMode = false,
   speed = 0.4,
   amplitude = 2.5,
@@ -307,7 +320,7 @@ export default function GradientWaves({
   brightness = 1,
   opacity = 1,
   grain = 0.2,
-  quality = 'medium',
+  quality = "medium",
   intro = true,
   mouseInteraction = true,
   parallaxStrength = 0.5,
@@ -315,14 +328,26 @@ export default function GradientWaves({
   swellOnClick = true,
   paused = false,
   dpr = 2,
-  className = '',
-  style
+  className = "",
+  style,
 }: GradientWavesProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const horizon = useMemo((): RGB => parseColor(horizonColor, [0.32, 0.15, 1]) ?? [0.32, 0.15, 1], [horizonColor]);
-  const wave = useMemo((): RGB => parseColor(waveColor, [1, 0.62, 0.99]) ?? [1, 0.62, 0.99], [waveColor]);
-  const crest = useMemo((): RGB => parseColor(crestColor, [1, 1, 1]) ?? [1, 1, 1], [crestColor]);
-  const paper = useMemo(() => parseColor(backgroundColor, null), [backgroundColor]);
+  const horizon = useMemo(
+    (): RGB => parseColor(horizonColor, [0.32, 0.15, 1]) ?? [0.32, 0.15, 1],
+    [horizonColor],
+  );
+  const wave = useMemo(
+    (): RGB => parseColor(waveColor, [1, 0.62, 0.99]) ?? [1, 0.62, 0.99],
+    [waveColor],
+  );
+  const crest = useMemo(
+    (): RGB => parseColor(crestColor, [1, 1, 1]) ?? [1, 1, 1],
+    [crestColor],
+  );
+  const paper = useMemo(
+    () => parseColor(backgroundColor, null),
+    [backgroundColor],
+  );
 
   const settings = {
     horizon,
@@ -345,7 +370,7 @@ export default function GradientWaves({
     sheen: Math.max(0, sheen),
     brightness: Math.max(0, brightness),
     opacity: clamp(opacity, 0, 1),
-    grain: typeof grain === 'number' ? Math.max(0, grain) : grain ? 0.05 : 0,
+    grain: typeof grain === "number" ? Math.max(0, grain) : grain ? 0.05 : 0,
     steps: QUALITY[quality] ?? QUALITY.medium,
     intro,
     mouseInteraction,
@@ -353,7 +378,7 @@ export default function GradientWaves({
     mouseStrength: clamp(mouseStrength, 0, 1),
     swellOnClick,
     paused,
-    dpr: Math.max(0.5, dpr)
+    dpr: Math.max(0.5, dpr),
   };
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -366,16 +391,16 @@ export default function GradientWaves({
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return undefined;
-    const canvas = document.createElement('canvas');
+    const canvas = document.createElement("canvas");
     canvas.className = CANVAS;
     container.appendChild(canvas);
-    const gl = canvas.getContext('webgl2', {
+    const gl = canvas.getContext("webgl2", {
       alpha: true,
       antialias: false,
       depth: false,
       stencil: false,
       premultipliedAlpha: true,
-      powerPreference: 'high-performance'
+      powerPreference: "high-performance",
     });
     if (!gl) {
       canvas.remove();
@@ -390,7 +415,7 @@ export default function GradientWaves({
     }
     gl.attachShader(program, vertex);
     gl.attachShader(program, fragment);
-    gl.bindAttribLocation(program, 0, 'aPosition');
+    gl.bindAttribLocation(program, 0, "aPosition");
     gl.linkProgram(program);
     gl.deleteShader(vertex);
     gl.deleteShader(fragment);
@@ -400,46 +425,50 @@ export default function GradientWaves({
       return undefined;
     }
     const names = [
-      'uResolution',
-      'uTime',
-      'uClock',
-      'uAmplitude',
-      'uWaveScale',
-      'uWaveRatio',
-      'uSwell',
-      'uTurbulence',
-      'uHeight',
-      'uTilt',
-      'uZoom',
-      'uLook',
-      'uFogDepth',
-      'uBrightness',
-      'uOpacity',
-      'uGrain',
-      'uHorizon',
-      'uWave',
-      'uCrest',
-      'uBackground',
-      'uOpaque',
-      'uLight',
-      'uSun',
-      'uRelief',
-      'uSheen',
-      'uSteps',
-      'uStride',
-      'uIntro',
-      'uSwells',
-      'uSwellWidth'
+      "uResolution",
+      "uTime",
+      "uClock",
+      "uAmplitude",
+      "uWaveScale",
+      "uWaveRatio",
+      "uSwell",
+      "uTurbulence",
+      "uHeight",
+      "uTilt",
+      "uZoom",
+      "uLook",
+      "uFogDepth",
+      "uBrightness",
+      "uOpacity",
+      "uGrain",
+      "uHorizon",
+      "uWave",
+      "uCrest",
+      "uBackground",
+      "uOpaque",
+      "uLight",
+      "uSun",
+      "uRelief",
+      "uSheen",
+      "uSteps",
+      "uStride",
+      "uIntro",
+      "uSwells",
+      "uSwellWidth",
     ];
     const u: Record<string, WebGLUniformLocation | null> = {};
-    names.forEach(name => {
+    names.forEach((name) => {
       u[name] = gl.getUniformLocation(program, name);
     });
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
     const buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 3, -1, -1, 3]),
+      gl.STATIC_DRAW,
+    );
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.useProgram(program);
@@ -462,7 +491,7 @@ export default function GradientWaves({
       steer: [0, 0],
       swells: [] as Swell[],
       quiet: 0,
-      seen: null as typeof settings | null
+      seen: null as typeof settings | null,
     };
 
     const fit = () => {
@@ -523,7 +552,7 @@ export default function GradientWaves({
         u.uSun,
         Math.cos(altitude) * Math.cos(angle),
         Math.cos(altitude) * Math.sin(angle),
-        Math.sin(altitude)
+        Math.sin(altitude),
       );
       gl.uniform1f(u.uRelief, s.relief);
       gl.uniform1f(u.uSheen, s.sheen);
@@ -531,12 +560,19 @@ export default function GradientWaves({
       const slope =
         s.amplitude *
         ((s.waveScale / 7) * (1 + Math.abs(s.swell) / 20) +
-          ((s.waveScale * s.waveRatio) / 3) * (1 + Math.abs(s.turbulence) / 23));
+          ((s.waveScale * s.waveRatio) / 3) *
+            (1 + Math.abs(s.turbulence) / 23));
       const progress = introProgress(s, reduced);
       const shown = Math.min(1, progress / 0.22);
-      const crest = 160 * Math.pow(3 / 160, easeInOut(Math.max(0, (progress - 0.1) / 0.9)));
+      const crest =
+        160 * Math.pow(3 / 160, easeInOut(Math.max(0, (progress - 0.1) / 0.9)));
       const settle = clamp((progress - 0.75) / 0.25, 0, 1);
-      gl.uniform3f(u.uIntro, shown * shown * (3 - 2 * shown), crest, 1 - settle * settle * (3 - 2 * settle));
+      gl.uniform3f(
+        u.uIntro,
+        shown * shown * (3 - 2 * shown),
+        crest,
+        1 - settle * settle * (3 - 2 * settle),
+      );
       swellData.fill(0);
       let swellPeak = 0;
       state.swells.forEach((swell, index) => {
@@ -549,7 +585,10 @@ export default function GradientWaves({
       });
       gl.uniform3fv(u.uSwells, swellData);
       gl.uniform1f(u.uSwellWidth, SWELL_WIDTH);
-      gl.uniform1f(u.uStride, 0.9 / Math.max(1, (slope + (swellPeak * 0.86) / SWELL_WIDTH) / 1.5));
+      gl.uniform1f(
+        u.uStride,
+        0.9 / Math.max(1, (slope + (swellPeak * 0.86) / SWELL_WIDTH) / 1.5),
+      );
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -573,18 +612,28 @@ export default function GradientWaves({
       const goalY = (target[1] - 0.5) * s.parallaxStrength * 0.18;
       state.look[0] += (goalX - state.look[0]) * ease;
       state.look[1] += (goalY - state.look[1]) * ease;
-      const moving = Math.abs(goalX - state.look[0]) + Math.abs(goalY - state.look[1]) > 0.0002;
+      const moving =
+        Math.abs(goalX - state.look[0]) + Math.abs(goalY - state.look[1]) >
+        0.0002;
 
       const steerEase = 1 - Math.exp(-dt / 0.6);
       const steerX = steering ? state.pointer[0] - 0.5 : 0;
       const steerY = steering ? 0.5 - state.pointer[1] : 0;
       state.steer[0] += (steerX - state.steer[0]) * steerEase;
       state.steer[1] += (steerY - state.steer[1]) * steerEase;
-      const turning = Math.abs(steerX - state.steer[0]) + Math.abs(steerY - state.steer[1]) > 0.0005;
-      state.swells = state.swells.filter(swell => state.clock - swell.at < SWELL_SECONDS);
+      const turning =
+        Math.abs(steerX - state.steer[0]) + Math.abs(steerY - state.steer[1]) >
+        0.0005;
+      state.swells = state.swells.filter(
+        (swell) => state.clock - swell.at < SWELL_SECONDS,
+      );
 
       const still = s.paused || reduced;
-      const transient = moving || turning || state.swells.length > 0 || introProgress(s, reduced) < 1;
+      const transient =
+        moving ||
+        turning ||
+        state.swells.length > 0 ||
+        introProgress(s, reduced) < 1;
       if (state.seen !== s || transient || !still) state.quiet = 0;
       else state.quiet += 1;
       state.seen = s;
@@ -611,7 +660,7 @@ export default function GradientWaves({
           event.clientX >= rect.left &&
           event.clientX <= rect.right &&
           event.clientY >= rect.top &&
-          event.clientY <= rect.bottom
+          event.clientY <= rect.bottom,
       };
     };
 
@@ -633,48 +682,61 @@ export default function GradientWaves({
       if (!s.swellOnClick || event.button !== 0 || prefersReduced()) return;
       if (
         event.target instanceof Element &&
-        event.target.closest('a, button, input, textarea, select, label, [role="button"]')
+        event.target.closest(
+          'a, button, input, textarea, select, label, [role="button"]',
+        )
       )
         return;
       const point = local(event);
       if (!point.inside) return;
-      const ground = groundAt([point.x, point.y], state.width / Math.max(state.height, 1), s, state.look);
+      const ground = groundAt(
+        [point.x, point.y],
+        state.width / Math.max(state.height, 1),
+        s,
+        state.look,
+      );
       if (!ground) return;
       state.swells.push({ x: ground[0], y: ground[1], at: state.clock });
       if (state.swells.length > MAX_SWELLS) state.swells.shift();
       wake();
     };
 
-    const visibility = new IntersectionObserver(entries => {
-      state.visible = entries.some(entry => entry.isIntersecting);
+    const visibility = new IntersectionObserver((entries) => {
+      state.visible = entries.some((entry) => entry.isIntersecting);
       wake();
     });
     visibility.observe(container);
     const sizes = new ResizeObserver(measure);
     sizes.observe(container);
     measure();
-    document.addEventListener('visibilitychange', wake);
-    window.addEventListener('pointermove', onMove, { passive: true });
-    window.addEventListener('pointerdown', onDown);
-    document.documentElement.addEventListener('pointerleave', onLeave);
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerdown", onDown);
+    document.documentElement.addEventListener("pointerleave", onLeave);
     state.raf = requestAnimationFrame(tick);
 
     return () => {
       cancelAnimationFrame(state.raf);
       wakeRef.current = null;
-      document.removeEventListener('visibilitychange', wake);
+      document.removeEventListener("visibilitychange", wake);
       visibility.disconnect();
       sizes.disconnect();
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerdown', onDown);
-      document.documentElement.removeEventListener('pointerleave', onLeave);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerdown", onDown);
+      document.documentElement.removeEventListener("pointerleave", onLeave);
       gl.deleteProgram(program);
       gl.deleteBuffer(buffer);
       gl.deleteVertexArray(vao);
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
       canvas.remove();
     };
   }, []);
 
-  return <div ref={containerRef} className={[ROOT, className].filter(Boolean).join(' ')} style={style} />;
+  return (
+    <div
+      ref={containerRef}
+      className={[ROOT, className].filter(Boolean).join(" ")}
+      style={style}
+    />
+  );
 }

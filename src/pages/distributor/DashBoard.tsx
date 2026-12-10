@@ -9,7 +9,8 @@ import type { Batch } from "@/types/batch";
 
 export default function DistributorDashboard() {
   const incoming = useTransfers("incoming");
-  const pendingCount = incoming.data?.filter((t) => t.status === "PENDING").length ?? 0;
+  const pendingCount =
+    incoming.data?.filter((t) => t.status === "PENDING").length ?? 0;
 
   const [sendBatch, setSendBatch] = useState<Batch | null>(null);
   const [sentMessage, setSentMessage] = useState<string | null>(null);
