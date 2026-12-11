@@ -22,6 +22,27 @@ import {
 import { formatDate, formatNumber } from "@/lib/format";
 import type { TransferItem } from "@/types/transfer";
 
+/** Normalize flat backend transfer fields and nested mock transfer fields. */
+function getTransferDisplay(transfer: TransferItem) {
+  const medicineName =
+    transfer.batch?.medicineName ?? transfer.medicineName ?? "Unknown medicine";
+  const strength = transfer.batch?.strength ?? transfer.strength;
+  const batchNumber = transfer.batch?.batchNumber ?? transfer.batchNumber;
+  const quantity = transfer.batch?.quantity ?? transfer.quantity;
+  const fromOrgName =
+    transfer.fromOrgName ?? transfer.fromOrg ?? "Unknown sender";
+  const label = batchNumber ? `${medicineName} (${batchNumber})` : medicineName;
+
+  return {
+    medicineName,
+    strength,
+    batchNumber,
+    quantity,
+    fromOrgName,
+    label,
+  };
+}
+
 /** Pending shipments / deliveries with Confirm receipt and Reject. Used by distributor and pharmacy. */
 export default function IncomingTransfers({
   emptyTitle,
@@ -53,22 +74,20 @@ export default function IncomingTransfers({
   };
 
   const handleConfirm = (transfer: TransferItem) => {
+    const { label } = getTransferDisplay(transfer);
     clearFeedback();
     confirm.mutate(transfer.id, {
       onSuccess: () =>
-        setNotice(
-          `Received ${transfer.batch.medicineName} (${transfer.batch.batchNumber}). It is now in your stock.`,
-        ),
+        setNotice(`Received ${label}. It is now in your stock.`),
     });
   };
 
   const handleReject = (transfer: TransferItem) => {
+    const { label, fromOrgName } = getTransferDisplay(transfer);
     clearFeedback();
     reject.mutate(transfer.id, {
       onSuccess: () =>
-        setNotice(
-          `Rejected ${transfer.batch.medicineName} (${transfer.batch.batchNumber}). It goes back to ${transfer.fromOrgName}.`,
-        ),
+        setNotice(`Rejected ${label}. It goes back to ${fromOrgName}.`),
     });
   };
 
@@ -112,25 +131,30 @@ export default function IncomingTransfers({
             <TableBody>
               {pending.map((transfer) => {
                 const busy = busyId === transfer.id;
+                const {
+                  medicineName,
+                  strength,
+                  batchNumber,
+                  quantity,
+                  fromOrgName,
+                } = getTransferDisplay(transfer);
                 return (
                   <TableRow key={transfer.id}>
                     <TableCell>
-                      <div className="font-medium">
-                        {transfer.batch.medicineName}
-                      </div>
-                      {transfer.batch.strength && (
+                      <div className="font-medium">{medicineName}</div>
+                      {strength && (
                         <div className="text-xs text-muted-foreground">
-                          {transfer.batch.strength}
+                          {strength}
                         </div>
                       )}
                     </TableCell>
                     <TableCell className="font-mono text-xs">
-                      {transfer.batch.batchNumber}
+                      {batchNumber ?? "—"}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
-                      {formatNumber(transfer.batch.quantity)}
+                      {quantity != null ? formatNumber(quantity) : "—"}
                     </TableCell>
-                    <TableCell>{transfer.fromOrgName}</TableCell>
+                    <TableCell>{fromOrgName}</TableCell>
                     <TableCell className="tabular-nums">
                       {formatDate(transfer.createdAt)}
                     </TableCell>
@@ -175,7 +199,7 @@ export default function IncomingTransfers({
         title="Reject this shipment?"
         description={
           rejecting
-            ? `${rejecting.batch.medicineName} (${rejecting.batch.batchNumber}) will go back to ${rejecting.fromOrgName}.`
+            ? `${getTransferDisplay(rejecting).label} will go back to ${getTransferDisplay(rejecting).fromOrgName}.`
             : ""
         }
         confirmLabel="Yes, reject"

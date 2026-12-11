@@ -13,7 +13,14 @@ export interface TransferItem {
   id: string;
   status: TransferStatus;
   createdAt: string;
-  fromOrgName: string;
-  toOrgName: string;
-  batch: TransferBatchInfo;
+  fromOrgName?: string;
+  toOrgName?: string;
+  fromOrg?: string;
+  toOrg?: string;
+  batchId?: string;
+  medicineName?: string;
+  strength?: string;
+  batchNumber?: string;
+  quantity?: number;
+  batch?: TransferBatchInfo;
 }
