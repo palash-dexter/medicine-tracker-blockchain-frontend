@@ -3,8 +3,12 @@ import type { Unit } from "@/types/batch";
 import { http } from "./http";
 
 export async function fetchUnits(batchId: string): Promise<Unit[]> {
-  const { data } = await http.get<Unit[]>(`/batches/${batchId}/units`);
-  return data;
+  const { data } = await http.get<(Unit | string)[]>(
+    `/batches/${batchId}/units`,
+  );
+  return data.map((unit) =>
+    typeof unit === "string" ? { serial: unit } : unit,
+  );
 }
 
 export async function generateUnits(
