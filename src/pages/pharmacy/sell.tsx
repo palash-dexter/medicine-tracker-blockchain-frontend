@@ -49,7 +49,7 @@ export default function Sell() {
     dispense.mutate(trimmed, {
       onSuccess: (result) => {
         setSoldMessage(
-          `${result.medicineName} (${result.batchNumber}): pack ${result.serial} marked as sold.`,
+          `${result.medicineName}: pack ${result.serialNumber} marked as sold.`,
         );
         setSerial("");
         inputRef.current?.focus();

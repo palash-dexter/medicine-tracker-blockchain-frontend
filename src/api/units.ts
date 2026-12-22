@@ -40,9 +40,10 @@ export function useGenerateUnits(batchId: string) {
 }
 
 export interface DispenseResult {
-  serial: string;
+  serialNumber: string;
   medicineName: string;
-  batchNumber: string;
+  soldBy: string;
+  soldAt: string;
 }
 
 export function useDispenseUnit() {
