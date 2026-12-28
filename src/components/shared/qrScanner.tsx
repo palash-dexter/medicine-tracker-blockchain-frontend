@@ -12,6 +12,7 @@ export default function QrScanner({
 }) {
   const regionId = `qr-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const onScanRef = useRef(onScan);
+  const hasScanned = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -24,7 +25,14 @@ export default function QrScanner({
       .start(
         { facingMode: "environment" },
         { fps: 10, qrbox: { width: 220, height: 220 } },
-        (text) => onScanRef.current(text),
+        (text) => {
+          if (hasScanned.current) return;
+          hasScanned.current = true;
+          void scanner
+            .stop()
+            .catch(() => undefined)
+            .then(() => onScanRef.current(text));
+        },
         undefined,
       )
       .catch(() =>

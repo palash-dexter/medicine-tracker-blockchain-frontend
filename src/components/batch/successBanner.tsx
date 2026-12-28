@@ -5,7 +5,7 @@ export default function SuccessBanner({ children }: { children: ReactNode }) {
   return (
     <div
       role="status"
-      className="flex items-start gap-3 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800 dark:border-green-900 dark:bg-green-950 dark:text-green-300"
+      className="flex items-start gap-3 rounded-lg border border-[#BAD8C6] bg-[#EDF7F1] p-4 text-sm text-[#1F7A4D]"
     >
       <CircleCheck className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} />
       <p>{children}</p>

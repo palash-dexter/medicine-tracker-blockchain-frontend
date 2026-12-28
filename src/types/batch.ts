@@ -11,7 +11,7 @@ export interface Batch {
   quantity: number;
   mrp: number;
   status: BatchStatus;
-  chainStatus: ChainStatus;
+  chainStatus?: ChainStatus;
   manufacturerName: string;
   currentOwnerName: string;
 }

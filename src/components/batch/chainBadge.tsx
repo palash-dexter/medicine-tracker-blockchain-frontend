@@ -1,10 +1,18 @@
 import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
 import type { ChainStatus } from "@/types/batch";
 
-export default function ChainBadge({ status }: { status: ChainStatus }) {
+export default function ChainBadge({ status }: { status?: ChainStatus }) {
+  if (!status) {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+        <CircleAlert className="size-4" strokeWidth={1.75} />
+        Blockchain status unavailable
+      </span>
+    );
+  }
   if (status === "CONFIRMED") {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs text-green-700 dark:text-green-400">
+      <span className="inline-flex items-center gap-1.5 text-xs text-[#1F7A4D]">
         <CircleCheck className="size-4" strokeWidth={1.75} />
         Verified on blockchain
       </span>

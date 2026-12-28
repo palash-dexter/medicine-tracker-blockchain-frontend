@@ -1,8 +1,7 @@
-import { useEffect, useState } from "react";
-import { Package, OctagonAlert, Flag } from "lucide-react";
+import { useState } from "react";
+import { Package, OctagonAlert } from "lucide-react";
 
 import { useBatches } from "@/api/batches";
-import { fetchRegulatorReports } from "@/api/public";
 import BatchTable from "@/components/batch/batchTable";
 import SummaryCard from "@/components/batch/summaryCard";
 import ErrorBox from "@/components/shared/ErrorBox";
@@ -20,17 +19,6 @@ import type { BatchStatus } from "@/types/batch";
 export default function RegulatorDashboard() {
   const query = useBatches();
   const [status, setStatus] = useState<BatchStatus | "ALL">("ALL");
-  const [openReports, setOpenReports] = useState(0);
-
-  useEffect(() => {
-    void fetchRegulatorReports()
-      .then((reports) =>
-        setOpenReports(
-          reports.filter((report) => report.status === "OPEN").length,
-        ),
-      )
-      .catch(() => setOpenReports(0));
-  }, []);
 
   if (query.error)
     return (
@@ -57,13 +45,12 @@ export default function RegulatorDashboard() {
         </p>
       </div>
       {query.isLoading ? (
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Skeleton className="h-28" />
+        <div className="grid gap-4 sm:grid-cols-2">
           <Skeleton className="h-28" />
           <Skeleton className="h-28" />
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           <SummaryCard
             label="Total batches"
             value={batches.length}
@@ -74,7 +61,6 @@ export default function RegulatorDashboard() {
             value={recalled}
             icon={OctagonAlert}
           />
-          <SummaryCard label="Open reports" value={openReports} icon={Flag} />
         </div>
       )}
 
