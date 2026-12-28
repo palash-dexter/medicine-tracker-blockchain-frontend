@@ -118,7 +118,7 @@ export default function CreateBatch() {
       <div>
         <Link
           to="/manufacturer"
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="size-4" strokeWidth={1.75} />
           Back to dashboard

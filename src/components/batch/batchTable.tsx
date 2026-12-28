@@ -29,7 +29,7 @@ export default function BatchTable({
   const navigate = useNavigate();
 
   return (
-    <div className="rounded-xl border bg-card">
+    <div className="overflow-x-auto rounded-xl border bg-card">
       <Table>
         <TableHeader>
           <TableRow>

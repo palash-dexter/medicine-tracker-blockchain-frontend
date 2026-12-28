@@ -35,7 +35,7 @@ export default function AppSidebar({ role }: { role: RoleKey }) {
               </span>
               <span className="flex flex-col leading-tight">
                 <span className="text-sm font-semibold tracking-tight">
-                  MedTrace
+                  Vayro
                 </span>
                 <span className="text-xs text-muted-foreground">
                   {config.label}

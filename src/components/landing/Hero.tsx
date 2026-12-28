@@ -1,61 +1,114 @@
+import { ArrowRight, CircleCheck, Factory, Pill, Truck } from "lucide-react";
 import { Link } from "react-router-dom";
-import GradientWaves from "../ui/GradientWaves";
+
+const journey = [
+  {
+    label: "Manufacturer",
+    detail: "Batch registered",
+    icon: Factory,
+    status: "Created",
+  },
+  {
+    label: "Distributor",
+    detail: "Transfer confirmed",
+    icon: Truck,
+    status: "Received",
+  },
+  {
+    label: "Pharmacy",
+    detail: "Pack ready for sale",
+    icon: Pill,
+    status: "In stock",
+  },
+];
 
 export default function Hero() {
   return (
-    <section className="relative isolate flex min-h-svh items-center justify-center overflow-hidden pt-16">
-      {/* Background: brand-blue waves on the white page */}
-      <div className="absolute inset-0 -z-20" aria-hidden="true">
-        <GradientWaves
-          lightMode
-          horizonColor="#6595fdff"
-          waveColor="#2563EB"
-          crestColor="#ffffffff"
-          speed={0.3}
-          amplitude={2.2}
-          brightness={0.85}
-          sheen={0.6}
-          grain={0.1}
-          quality="medium"
-          dpr={1.5}
-        />
-      </div>
+    <section className="border-b bg-background px-6 pb-16 pt-28 sm:pb-20 md:pt-32">
+      <div className="mx-auto grid w-full max-w-6xl items-center gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
+        <div>
+          <p className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1.5 text-xs font-semibold tracking-wide text-primary">
+            MEDICINE SUPPLY-CHAIN DEMO
+          </p>
+          <h1 className="mt-6 max-w-2xl text-balance text-4xl font-semibold leading-tight tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+            Follow medicine from batch to patient.
+          </h1>
+          <p className="mt-6 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
+            Vayro is a working demo of medicine provenance: organizations record
+            batch handoffs, pharmacies track stock, and anyone can check a pack
+            using its serial number.
+          </p>
 
-      {/* Soft clearing behind the text so black type stays crisp */}
-      <div
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_55%_45%_at_50%_48%,var(--background)_0%,transparent_75%)] opacity-80"
-        aria-hidden="true"
-      />
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <Link
+              to="/verify"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground outline-none hover:bg-[#085B57] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              Verify a medicine
+              <ArrowRight className="size-4" />
+            </Link>
+            <a
+              href="#roles"
+              className="inline-flex h-11 items-center justify-center rounded-lg border border-border bg-card px-5 text-sm font-medium text-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              Explore the demo
+            </a>
+          </div>
+          <p className="mt-5 text-xs leading-relaxed text-muted-foreground">
+            Public demo · No account required · Select a role to explore
+          </p>
+        </div>
 
-      {/* Fade into the next section */}
-      <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-40 bg-linear-to-t from-background to-transparent"
-        aria-hidden="true"
-      />
-
-      <div className="mx-auto flex w-full max-w-4xl flex-col items-center px-6 py-24 text-center">
-        <h1 className="text-balance text-[2.6rem] font-semibold leading-[1.04] tracking-[-0.035em] text-foreground sm:text-6xl lg:text-7xl">
-          Trust the medicine in your hands.
-        </h1>
-
-        <p className="mt-6 max-w-xl text-pretty text-base leading-relaxed text-foreground/75 sm:text-lg">
-          Follow every batch from manufacturer to pharmacy, and let anyone check
-          a pack in seconds by scanning its QR code.
-        </p>
-
-        <div className="mt-10 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
-          <Link
-            to="/verify"
-            className="inline-flex h-12 items-center justify-center rounded-xl bg-primary px-7 text-[15px] font-medium text-primary-foreground shadow-[0_10px_30px_-10px_var(--primary)] outline-none transition hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none"
-          >
-            Check a medicine
-          </Link>
-          <a
-            href="#how-it-works"
-            className="inline-flex h-12 items-center justify-center rounded-xl border border-foreground/15 bg-background/60 px-7 text-[15px] font-medium text-foreground backdrop-blur-sm outline-none transition-colors hover:bg-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none"
-          >
-            See how it works
-          </a>
+        <div
+          className="rounded-xl border border-border bg-card p-5 sm:p-7"
+          aria-label="Example medicine journey"
+        >
+          <div className="flex items-start justify-between gap-4 border-b border-border pb-5">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                Example journey
+              </p>
+              <h2 className="mt-1 text-lg font-semibold">
+                One batch. Many hands.
+              </h2>
+            </div>
+            <span className="rounded-md bg-muted px-2 py-1 font-mono text-xs text-muted-foreground">
+              BATCH-001
+            </span>
+          </div>
+          <ol className="mt-5 space-y-5">
+            {journey.map((step, index) => {
+              const Icon = step.icon;
+              return (
+                <li key={step.label} className="relative flex gap-4">
+                  {index < journey.length - 1 && (
+                    <span
+                      className="absolute left-4 top-9 h-8 w-px bg-border"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <Icon className="size-4" />
+                  </span>
+                  <span className="min-w-0 flex-1 pt-0.5">
+                    <span className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-medium">{step.label}</span>
+                      <span className="inline-flex items-center gap-1 text-xs text-[#1F7A4D]">
+                        <CircleCheck className="size-3.5" />
+                        {step.status}
+                      </span>
+                    </span>
+                    <span className="mt-1 block text-sm text-muted-foreground">
+                      {step.detail}
+                    </span>
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+          <div className="mt-6 rounded-lg bg-muted/70 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+            A conceptual example of the journey this demo lets you explore.
+          </div>
         </div>
       </div>
     </section>

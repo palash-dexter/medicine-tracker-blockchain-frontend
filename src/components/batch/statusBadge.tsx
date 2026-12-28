@@ -1,33 +1,31 @@
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge as SharedStatusBadge } from "@/components/ui/status-badge";
 import type { BatchStatus } from "@/types/batch";
 
-const CONFIG: Record<BatchStatus, { label: string; className: string }> = {
+const CONFIG: Record<
+  BatchStatus,
+  { label: string; tone: "neutral" | "primary" | "success" | "danger" }
+> = {
   CREATED: {
     label: "Created",
-    className: "border-border bg-muted text-muted-foreground",
+    tone: "neutral",
   },
   IN_TRANSIT: {
     label: "In transit",
-    className:
-      "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-300",
+    tone: "primary",
   },
   RECEIVED: {
     label: "Received",
-    className:
-      "border-green-200 bg-green-50 text-green-700 dark:border-green-900 dark:bg-green-950 dark:text-green-300",
+    tone: "success",
   },
   RECALLED: {
     label: "Recalled",
-    className:
-      "border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300",
+    tone: "danger",
   },
 };
 
 export default function StatusBadge({ status }: { status: BatchStatus }) {
-  const { label, className } = CONFIG[status];
+  const { label, tone } = CONFIG[status];
   return (
-    <Badge variant="outline" className={className}>
-      {label}
-    </Badge>
+    <SharedStatusBadge tone={tone}>{label}</SharedStatusBadge>
   );
 }

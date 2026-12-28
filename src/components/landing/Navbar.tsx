@@ -55,11 +55,12 @@ const NAV_LINKS = [
   { label: "How it works", href: "#how-it-works" },
   { label: "Verify a medicine", href: "/verify" },
   { label: "About", href: "#about" },
+  { label: "Roles", href: "#roles" },
 ];
 
 const itemClass =
   "group/item flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 outline-none " +
-  "transition-colors data-[highlighted]:bg-accent";
+  "data-[highlighted]:bg-accent";
 
 function RoleItem({
   role,
@@ -114,7 +115,7 @@ export default function Navbar() {
         <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
           {NAV_LINKS.map((link) => {
             const className =
-              "rounded-full px-3.5 py-1.5 text-sm text-muted-foreground outline-none transition-colors " +
+              "rounded-full px-3.5 py-1.5 text-sm text-muted-foreground outline-none " +
               "hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
             return link.href.startsWith("/") ? (
               <Link key={link.label} to={link.href} className={className}>
@@ -128,20 +129,45 @@ export default function Navbar() {
           })}
         </nav>
 
+        <nav
+          aria-label="Mobile primary"
+          className="absolute inset-x-0 top-16 flex justify-center gap-1 border-b bg-background px-4 py-2 md:hidden"
+        >
+          {NAV_LINKS.map((link) =>
+            link.href.startsWith("/") ? (
+              <Link
+                key={link.label}
+                to={link.href}
+                className="rounded-full px-3 py-1.5 text-xs text-muted-foreground"
+              >
+                {link.label}
+              </Link>
+            ) : (
+              <a
+                key={link.label}
+                href={link.href}
+                className="rounded-full px-3 py-1.5 text-xs text-muted-foreground"
+              >
+                {link.label}
+              </a>
+            ),
+          )}
+        </nav>
+
         {/* Role dropdown */}
         <div className="col-start-3 justify-self-end">
           <Menu.Root>
-            <Menu.Trigger className="group inline-flex items-center gap-1.5 rounded-full border border-border bg-transparent px-4 py-1.5 text-sm font-medium text-foreground outline-none transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:bg-foreground/5">
+            <Menu.Trigger className="group inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-4 py-1.5 text-sm font-medium text-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:bg-muted">
               Open as
               <ChevronDown
-                className="size-4 text-muted-foreground transition-transform duration-200 group-data-[popup-open]:rotate-180 motion-reduce:transition-none"
+                className="size-4 text-muted-foreground"
                 strokeWidth={1.75}
               />
             </Menu.Trigger>
 
             <Menu.Portal>
               <Menu.Positioner side="bottom" align="end" sideOffset={10}>
-                <Menu.Popup className="w-72 origin-[var(--transform-origin)] rounded-2xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg outline-none transition-[opacity,transform] duration-150 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0 motion-reduce:transition-none">
+                <Menu.Popup className="w-72 rounded-lg border border-border bg-popover p-1.5 text-popover-foreground outline-none">
                   <Menu.Group>
                     <Menu.GroupLabel className="px-2.5 pb-1.5 pt-2 text-xs text-muted-foreground">
                       Open the demo as

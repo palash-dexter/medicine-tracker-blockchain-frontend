@@ -1,6 +1,5 @@
 import {
   Factory,
-  Flag,
   LayoutDashboard,
   PackagePlus,
   Pill,
@@ -61,7 +60,6 @@ export const ROLES: Record<RoleKey, RoleConfig> = {
     icon: ShieldCheck,
     nav: [
       { label: "Dashboard", to: "/regulator", icon: LayoutDashboard },
-      { label: "Reports", to: "/regulator/reports", icon: Flag },
     ],
   },
 };
