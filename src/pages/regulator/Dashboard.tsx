@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Package, OctagonAlert } from "lucide-react";
 
-import { useBatches } from "@/api/batches";
+import { useRegulatorBatches } from "@/api/batches";
 import BatchTable from "@/components/batch/batchTable";
 import SummaryCard from "@/components/batch/summaryCard";
 import ErrorBox from "@/components/shared/ErrorBox";
@@ -17,7 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { BatchStatus } from "@/types/batch";
 
 export default function RegulatorDashboard() {
-  const query = useBatches();
+  const query = useRegulatorBatches();
   const [status, setStatus] = useState<BatchStatus | "ALL">("ALL");
 
   if (query.error)
