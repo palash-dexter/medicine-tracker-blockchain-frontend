@@ -15,6 +15,11 @@ export async function fetchBatches(): Promise<Batch[]> {
   return data;
 }
 
+export async function fetchRegulatorBatches(): Promise<Batch[]> {
+  const { data } = await http.get<Batch[]>("/regulator/batches");
+  return data;
+}
+
 export async function fetchBatch(id: string): Promise<Batch> {
   const { data } = await http.get<Batch>(`/batches/${id}`);
   return data;
@@ -39,6 +44,13 @@ export function useBatches() {
       query.state.data?.some((batch) => isConfirming(batch.chainStatus))
         ? 3000
         : false,
+  });
+}
+
+export function useRegulatorBatches() {
+  return useQuery({
+    queryKey: ["regulator", "batches"],
+    queryFn: fetchRegulatorBatches,
   });
 }
 
@@ -77,6 +89,10 @@ export function useRecallBatch(id: string) {
       });
       return data;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["batches"] }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["batches"] }),
+        queryClient.invalidateQueries({ queryKey: ["regulator", "batches"] }),
+      ]),
   });
 }
